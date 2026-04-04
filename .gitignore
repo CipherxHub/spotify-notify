@@ -1,0 +1,22 @@
+# Script generated files
+*.log
+debug.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Cache
+.cache/
+
+# Editor files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Screenshots (except demo)
+screenshots/*
+!screenshots/notification-demo.png
+!screenshots/.gitkeep
