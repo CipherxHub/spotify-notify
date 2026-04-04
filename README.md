@@ -32,57 +32,75 @@ sudo pacman -S playerctl curl libnotify
 
 ## 📥 Installation
 
-### Quick Install
+### ⚡ Quick Install (Recommended)
+```bash
+# Clone the repository
+git clone https://github.com/cipherxhub/spotify-notify.git
+cd spotify-notify
 
+# Run the installer
+chmod +x install.sh
+./install.sh
+```
+
+The installer will:
+1. ✅ Check all dependencies (playerctl, curl, notify-send)
+2. ✅ Set correct file permissions
+3. ✅ Ask if you want auto-start on login
+4. ✅ Configure systemd service OR desktop autostart
+5. ✅ Start the service immediately (if systemd available)
+
+**That's it!** Play a song in Spotify and watch the notifications appear. 🎵
+
+---
+
+### 🔧 Manual Installation (Advanced Users)
+
+If you prefer manual setup:
 ```bash
 # 1. Clone the repository
 git clone https://github.com/cipherxhub/spotify-notify.git
 cd spotify-notify
 
-# 2. Check dependencies (optional but recommended)
+# 2. Check dependencies
 chmod +x test-dependencies.sh
 ./test-dependencies.sh
 
-# 3. Make the script executable
+# 3. Make executable
 chmod +x spotify-notify.sh
 
-# 4. Run it
+# 4. Run manually
 ./spotify-notify.sh
 ```
 
-That's it! Play a song in Spotify and you'll see notifications with album art. 🎵
-
+For auto-start setup, see the [Auto-start on Login](#-auto-start-on-login) section.
 ---
 
 ## 🚀 Auto-start on Login
 
 Choose the method that works best for your system:
 
-### Method 1: Systemd User Service (Recommended for most users)
+### Method 1: Systemd User Service (Recommended - No manual edits needed!)
 
-**Step 1:** Create the service file
+**One-command setup:**
 ```bash
-mkdir -p ~/.config/systemd/user
-nano ~/.config/systemd/user/spotify-notify.service
-```
-
-**Step 2:** Paste this content (replace `YOUR_USERNAME` with your actual username):
-```ini
+mkdir -p ~/.config/systemd/user && cat > ~/.config/systemd/user/spotify-notify.service <<EOF
 [Unit]
 Description=Spotify Album Art Notifications
 After=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/home/YOUR_USERNAME/spotify-notify/spotify-notify.sh
+ExecStart=$HOME/spotify-notify/spotify-notify.sh
 Restart=on-failure
 RestartSec=5
 
 [Install]
 WantedBy=default.target
+EOF
 ```
 
-**Step 3:** Enable and start the service
+**Enable and start:**
 ```bash
 systemctl --user daemon-reload
 systemctl --user enable spotify-notify.service
@@ -92,21 +110,6 @@ systemctl --user start spotify-notify.service
 **Verify it's running:**
 ```bash
 systemctl --user status spotify-notify.service
-```
-
-**Quick commands:**
-```bash
-# Stop the service
-systemctl --user stop spotify-notify.service
-
-# Restart the service
-systemctl --user restart spotify-notify.service
-
-# Disable auto-start
-systemctl --user disable spotify-notify.service
-
-# View logs
-journalctl --user -u spotify-notify.service -f
 ```
 
 ---
