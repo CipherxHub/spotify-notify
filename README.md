@@ -72,8 +72,6 @@ chmod +x spotify-notify.sh
 # 4. Run manually
 ./spotify-notify.sh
 ```
-
-For auto-start setup, see the [Auto-start on Login](#-auto-start-on-login) section.
 ---
 
 ## 🚀 Auto-start on Login
