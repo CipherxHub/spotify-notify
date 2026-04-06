@@ -1,21 +1,21 @@
 
-# 🎵 Spotify Album Art Notifications for Linux
+# Spotify Album Art Notifications for Linux
 
 A lightweight bash script that displays **desktop notifications with album art** when your Spotify track changes on Linux.
 
 ![Demo Screenshot](screenshots/notification-demo.png)
 
-## ✨ Features
+## Features
 
-- 🎨 **Album art thumbnails** in notifications
-- ⚡ **Lightweight** - pure bash, minimal resource usage (~5MB RAM)
-- 💾 **Smart caching** - keeps last 30 albums, auto-cleanup
-- 🔄 **Persistent cache** - survives script restarts for faster notifications
-- 🧹 **Auto-cleanup** - manages disk space automatically
-- 🚀 **Plug & play** - works with any Linux distro using `notify-send`
-- 🔧 **Configurable** - adjust cache size and polling interval
+- **Album art thumbnails** in notifications
+- **Lightweight** - pure bash, minimal resource usage (~5MB RAM)
+- **Smart caching** - keeps last 30 albums, auto-cleanup
+- **Persistent cache** - survives script restarts for faster notifications
+- **Auto-cleanup** - manages disk space automatically
+- **Plug & play** - works with any Linux distro using `notify-send`
+- **Configurable** - adjust cache size and polling interval
 
-## 🛠️ Dependencies
+## Dependencies
 
 Install these packages using your distribution's package manager:
 
@@ -30,9 +30,9 @@ sudo dnf install playerctl curl libnotify
 sudo pacman -S playerctl curl libnotify
 ```
 
-## 📥 Installation
+## Installation
 
-### ⚡ Quick Install (Recommended)
+### Quick Install (Recommended)
 ```bash
 # Clone the repository
 git clone https://github.com/cipherxhub/spotify-notify.git
@@ -54,7 +54,7 @@ The installer will:
 
 ---
 
-### 🔧 Manual Installation (Advanced Users)
+### Manual Installation (Advanced Users)
 
 If you prefer manual setup:
 ```bash
@@ -74,7 +74,7 @@ chmod +x spotify-notify.sh
 ```
 ---
 
-## 🚀 Auto-start on Login
+## Auto-start on Login
 
 Choose the method that works best for your system:
 
@@ -149,7 +149,7 @@ Add this line:
 
 ---
 
-## 🔧 How It Works
+## How It Works
 
 1. **Monitors Spotify** using `playerctl` for track changes via MPRIS
 2. **Fetches album art** from Spotify's CDN using the metadata URL
@@ -158,7 +158,7 @@ Add this line:
 5. **Sends notifications** using `notify-send` with the cached album art
 6. **Auto-exits** when Spotify is closed to save resources
 
-## 💾 Cache Management
+## Cache Management
 
 The script automatically manages its cache intelligently:
 
@@ -196,7 +196,7 @@ ls -lt ~/.cache/spotify-notify/ | head -10
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Run Dependency Checker First
 
@@ -294,7 +294,7 @@ The script monitors only the first detected Spotify instance. If you're running 
 
 ---
 
-## 🎨 Customization
+## Customization
 
 ### Change notification duration
 
@@ -328,7 +328,7 @@ MAX_CACHE_FILES=50  # Keep 50 albums instead of 30
 
 ---
 
-## ⚠️ Known Limitations
+## Known Limitations
 
 - **Small album art on Cinnamon**: Cinnamon desktop environment limits notification icons to 128px. This is a desktop limitation, not a script issue. Consider using Dunst for larger icons (up to 512px).
 - **Local files**: Album art may not appear for locally stored music files (limitation of Spotify's MPRIS implementation)
@@ -339,7 +339,7 @@ MAX_CACHE_FILES=50  # Keep 50 albums instead of 30
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
@@ -352,7 +352,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for de
 
 ---
 
-## 💡 Why This Script?
+## Why This Script?
 
 Many Linux users experience Spotify notifications without album art thumbnails. This happens because:
 
@@ -364,7 +364,7 @@ This script bridges that gap with a **simple, efficient, production-ready bash s
 
 ---
 
-## 📊 Performance
+## Performance
 
 - **RAM usage**: ~5MB (minimal footprint)
 - **CPU usage**: Negligible (<0.1% on modern systems)
@@ -374,7 +374,7 @@ This script bridges that gap with a **simple, efficient, production-ready bash s
 
 ---
 
-## 🧪 Tested On
+## Tested On
 
 - ✅ Ubuntu 22.04 LTS
 - ✅ Linux Mint 21.x (Cinnamon)
@@ -388,13 +388,13 @@ Should work on any Linux distribution with `playerctl`, `curl`, and `libnotify`.
 
 ---
 
-## 📜 License
+## License
 
 MIT License - see [LICENSE](LICENSE) file for details
 
 ---
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - [playerctl](https://github.com/altdesktop/playerctl) - For MPRIS media player control
 - The Linux audio community for MPRIS standardization
@@ -408,11 +408,11 @@ If this script saved you time or improved your Linux experience, consider starri
 
 ---
 
-## 📞 Support
+## Support
 
-- 🐛 **Found a bug?** [Open an issue](https://github.com/cipherxhub/spotify-notify/issues)
-- 💡 **Have a feature idea?** [Start a discussion](https://github.com/cipherxhub/spotify-notify/discussions)
-- 📖 **Need help?** Check [Troubleshooting](#-troubleshooting) first, then open an issue
+- **Found a bug?** [Open an issue](https://github.com/cipherxhub/spotify-notify/issues)
+- **Have a feature idea?** [Start a discussion](https://github.com/cipherxhub/spotify-notify/discussions)
+- **Need help?** Check [Troubleshooting](#-troubleshooting) first, then open an issue
 
 ---
 
