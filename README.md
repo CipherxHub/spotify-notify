@@ -35,7 +35,7 @@ sudo pacman -S playerctl curl libnotify
 ### Quick Install (Recommended)
 ```bash
 # Clone the repository
-git clone https://github.com/cipherxhub/spotify-notify.git
+git clone https://github.com/CipherxHub/spotify-notify.git
 cd spotify-notify
 
 # Run the installer
@@ -59,7 +59,7 @@ The installer will:
 If you prefer manual setup:
 ```bash
 # 1. Clone the repository
-git clone https://github.com/cipherxhub/spotify-notify.git
+git clone https://github.com/CipherxHub/spotify-notify.git
 cd spotify-notify
 
 # 2. Check dependencies
@@ -410,13 +410,13 @@ If this script saved you time or improved your Linux experience, consider starri
 
 ## Support
 
-- **Found a bug?** [Open an issue](https://github.com/cipherxhub/spotify-notify/issues)
-- **Have a feature idea?** [Start a discussion](https://github.com/cipherxhub/spotify-notify/discussions)
+- **Found a bug?** [Open an issue](https://github.com/CipherxHub/spotify-notify/issues)
+- **Have a feature idea?** [Start a discussion](https://github.com/CipherxHub/spotify-notify/discussions)
 - **Need help?** Check [Troubleshooting](#-troubleshooting) first, then open an issue
 
 ---
 
-**Made with ❤️ for the Linux community by [CipherxHub](https://github.com/cipherxhub)**
+**Made with ❤️ for the Linux community by [CipherxHub](https://github.com/CipherxHub)**
 
 *Enjoying Spotify on Linux with style? Share your setup!*
 
