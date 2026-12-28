@@ -2,7 +2,7 @@
 # Spotify Album Art Notifications for Linux
 # Author: CipherxHub 
 # Repository: https://github.com/cipherxhub/spotify-notify
-# Version: 1.0.0
+# Version: 1.1.0
 # License: MIT
 #
 # Displays desktop notifications with album art when Spotify track changes
@@ -17,7 +17,7 @@ xdg_cache="${XDG_CACHE_HOME:-}"
 xdg_config="${XDG_CONFIG_HOME:-}"
 [[ "$xdg_config" == /* ]] || xdg_config="$HOME/.config"
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 CACHE_DIR="$xdg_cache/spotify-notify"
 CONFIG_FILE="$xdg_config/spotify-notify/config"
 

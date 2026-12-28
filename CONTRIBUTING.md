@@ -38,7 +38,8 @@ Feature requests are welcome! Please include:
 
 Before submitting a PR, ensure:
 
-- [ ] Script passes `shellcheck` with no errors
+- [ ] Scripts pass `shellcheck *.sh tests/*.sh tests/stubs/*` with no errors
+- [ ] `./tests/run-tests.sh` passes, with a test for new behavior
 - [ ] Works on Debian/Ubuntu-based systems
 - [ ] Works on at least one other distro (Fedora/Arch)
 - [ ] Cache cleanup functions properly

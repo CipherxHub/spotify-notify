@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Auto-installer for Spotify Notify
 # Author: CipherxHub 
-# Version: 1.0.0
+# Version: 1.1.0
 
 set -e  # Exit on any error
 
@@ -196,7 +196,7 @@ fi
 
 # Banner
 echo -e "${BLUE}════════════════════════════════════════════════${NC}"
-echo -e "${BLUE}   🎵 Spotify Notify - Auto Installer v1.0.0${NC}"
+echo -e "${BLUE}   🎵 Spotify Notify - Auto Installer v1.1.0${NC}"
 echo -e "${BLUE}════════════════════════════════════════════════${NC}"
 echo ""
 
