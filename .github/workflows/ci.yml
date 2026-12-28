@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check syntax
+        run: for file in *.sh tests/*.sh tests/stubs/*; do bash -n "$file"; done
+      - name: ShellCheck
+        run: shellcheck *.sh tests/*.sh tests/stubs/*
+      - name: Run tests
+        run: ./tests/run-tests.sh

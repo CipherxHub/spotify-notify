@@ -1,4 +1,5 @@
 # Shell scripts break with CRLF line endings, so always check them out as LF
 * text=auto
 *.sh text eol=lf
+tests/stubs/* text eol=lf
 *.png binary

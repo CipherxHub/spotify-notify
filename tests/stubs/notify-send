@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Stand-in for notify-send. Logs one line per call: app|icon|options|title|body
+if [[ "${1:-}" == --help ]]; then
+    [[ -e "$STATE/no-replace" ]] || echo "  -r, --replace-id=REPLACE_ID"
+    exit 0
+fi
+app="" icon="" options="" print_id=""
+while (( $# > 0 )); do
+    case "$1" in
+        -a) app="$2"; shift ;;
+        -i) icon="$2"; shift ;;
+        -h | -t | -r) options+="$1$2 "; shift ;;
+        -p) print_id=yes ;;
+        --) shift; break ;;
+        *) echo "unexpected argument: $1" >&2; exit 1 ;;
+    esac
+    shift
+done
+(( $# == 2 )) || exit 1
+[[ "$icon" != /* || -s "$icon" ]] || icon="MISSING"
+body="${2//$'\n'/<NL>}"
+printf '%s|%s|%s|%s|%s\n' "$app" "$icon" "${options% }" "$1" "$body" >>"$STATE/notify.log"
+[[ -z "$print_id" ]] || wc -l <"$STATE/notify.log" | tr -d ' '

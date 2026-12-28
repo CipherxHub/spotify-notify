@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Stand-in for curl. The URL decides the outcome.
+[[ "$1" == --version ]] && { echo "curl 8.0.0"; exit 0; }
+output="" url="" fail=""
+while (( $# > 0 )); do
+    case "$1" in
+        --output) output="$2"; shift ;;
+        --url) url="$2"; shift ;;
+        --fail) fail=yes ;;
+    esac
+    shift
+done
+echo "$url" >>"$STATE/curl.log"
+case "$url" in
+    */partial) echo "half an ima" >"$output"; exit 18 ;;
+    */missing)
+        [[ -n "$fail" ]] && exit 22
+        echo "not found" >"$output" ;;
+    */login-page) echo "<html>" >"$output"; printf 'text/html' ;;
+    *) echo "image" >"$output"; printf 'image/jpeg' ;;
+esac
