@@ -14,10 +14,23 @@ set -u
 xdg_cache="${XDG_CACHE_HOME:-}"
 [[ "$xdg_cache" == /* ]] || xdg_cache="$HOME/.cache"
 
+xdg_config="${XDG_CONFIG_HOME:-}"
+[[ "$xdg_config" == /* ]] || xdg_config="$HOME/.config"
+
+VERSION="1.0.0"
 CACHE_DIR="$xdg_cache/spotify-notify"
-MAX_CACHE_FILES=30  # Adjust this number to keep more/fewer cached albums
+CONFIG_FILE="$xdg_config/spotify-notify/config"
+
+# Defaults. Change them in the config file, not here.
 PLAYER="spotify"
+SUMMARY="Now Playing"
+BODY="{artist} - {title}"
 TIMEOUT=10000       # Notification duration in milliseconds
+MAX_CACHE_FILES=30
+REPLACE="no"
+NOTIFY_PLAYBACK="no"
+SKIP_ADS="no"
+WAIT="no"
 
 SETTLE_TIME=0.3     # Seconds without a new event before a change is announced
 RECHECK_TIME=5      # Seconds between "is it still open?" checks when unsure
@@ -38,6 +51,28 @@ follow_pid=""
 lock_fd=""
 tmp_file=""
 last_track=""
+last_status=""
+last_id=""
+
+usage() {
+    cat <<USAGE
+Usage: spotify-notify.sh [options]
+
+Shows a desktop notification with album art when the Spotify track changes.
+
+Options:
+  -o, --once           Notify about the current track, then exit
+  -w, --wait           Keep running when the player is closed and wait for it
+                       to start (for use with auto-start)
+  -p, --player NAME    Player to follow, as listed by "playerctl -l"
+                       (default: spotify)
+  -c, --config FILE    Read settings from FILE
+  -h, --help           Show this help
+  -V, --version        Show the version
+
+Config file: $CONFIG_FILE
+USAGE
+}
 
 log() {
     printf '%s\n' "$*"
@@ -45,6 +80,71 @@ log() {
 
 warn() {
     printf 'spotify-notify: %s\n' "$*" >&2
+}
+
+# Strip leading and trailing whitespace from $1 into TRIMMED
+trim() {
+    TRIMMED="${1#"${1%%[![:space:]]*}"}"
+    TRIMMED="${TRIMMED%"${TRIMMED##*[![:space:]]}"}"
+}
+
+# Validate and apply one setting. Returns 1 if the value is not valid and
+# 2 if there is no such setting.
+set_option() {
+    local key="$1" value="$2"
+    case "$key" in
+        player)
+            [[ "$value" =~ ^[A-Za-z0-9_%][A-Za-z0-9_.,%-]*$ ]] || return 1
+            PLAYER="$value" ;;
+        summary)
+            [[ -n "$value" ]] || return 1
+            SUMMARY="$value" ;;
+        format)
+            [[ -n "$value" ]] || return 1
+            BODY="$value" ;;
+        timeout)
+            [[ "$value" =~ ^[0-9]{1,8}$ ]] || return 1
+            TIMEOUT=$(( 10#$value )) ;;
+        max_cache_files)
+            [[ "$value" =~ ^[0-9]{1,6}$ ]] && (( 10#$value > 0 )) || return 1
+            MAX_CACHE_FILES=$(( 10#$value )) ;;
+        replace | notify_playback | skip_ads | wait)
+            [[ "$value" == yes || "$value" == no ]] || return 1
+            case "$key" in
+                replace) REPLACE="$value" ;;
+                notify_playback) NOTIFY_PLAYBACK="$value" ;;
+                skip_ads) SKIP_ADS="$value" ;;
+                wait) WAIT="$value" ;;
+            esac ;;
+        *)
+            return 2 ;;
+    esac
+}
+
+# The config file is read as plain key=value lines and never executed
+load_config() {
+    local file="$1" line key value number=0
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        (( ++number ))
+        trim "$line"
+        line="$TRIMMED"
+        [[ -z "$line" || "$line" == '#'* ]] && continue
+        if [[ "$line" != *=* ]]; then
+            warn "$file:$number: expected key=value, ignored"
+            continue
+        fi
+        trim "${line%%=*}"
+        key="$TRIMMED"
+        trim "${line#*=}"
+        value="$TRIMMED"
+        [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]] && value="${BASH_REMATCH[1]}"
+
+        set_option "$key" "$value"
+        case $? in
+            1) warn "$file:$number: invalid value for $key, using the default" ;;
+            2) warn "$file:$number: unknown setting $key, ignored" ;;
+        esac
+    done <"$file"
 }
 
 cleanup() {
@@ -191,36 +291,121 @@ escape_body() {
     ESCAPED="$s"
 }
 
+# Fill in the placeholders of template $1 and store the result in RENDERED.
+# Scans once from left to right, so text inside a title is never expanded.
+# With $2 set to "escape", values are escaped for use in a notification body.
+render() {
+    local rest="${1//'\n'/$'\n'}" mode="${2:-}" out="" value tidy=""
+    while [[ "$rest" == *'{'* ]]; do
+        out+="${rest%%'{'*}"
+        rest="${rest#*'{'}"
+        case "$rest" in
+            'artist}'*) value="$artist" ;;
+            'title}'*) value="$title" ;;
+            'album}'*) value="$album" ;;
+            'player}'*) value="$app" ;;
+            *)
+                out+='{'
+                continue ;;
+        esac
+        rest="${rest#*'}'}"
+        [[ -n "$value" ]] || tidy="yes"
+        if [[ "$mode" == escape ]]; then
+            escape_body "$value"
+            value="$ESCAPED"
+        fi
+        out+="$value"
+    done
+    out+="$rest"
+
+    # An empty value, e.g. a podcast without an artist, leaves a loose " - "
+    if [[ -n "$tidy" ]]; then
+        trim "$out"
+        out="${TRIMMED#- }"
+        out="${out% -}"
+    fi
+    RENDERED="$out"
+}
+
 send_notification() {
-    local app="$1" summary="$2" body="$3"
+    local summary="$1" body="$2" id
+    local args=(-a "$app" -i "$ICON" -h "int:image-size:128" -t "$TIMEOUT")
+
     # -- because a track may start with a dash
-    notify-send -a "$app" -i "$ICON" \
-        -h "int:image-size:128" -t "$TIMEOUT" \
-        -- "$summary" "$body" || warn "notify-send failed"
+    if [[ "$REPLACE" == yes ]]; then
+        [[ -n "$last_id" ]] && args+=(-r "$last_id")
+        if id=$(notify-send "${args[@]}" -p -- "$summary" "$body"); then
+            [[ "$id" =~ ^[0-9]+$ ]] && last_id="$id"
+            return 0
+        fi
+    elif notify-send "${args[@]}" -- "$summary" "$body"; then
+        return 0
+    fi
+    warn "notify-send failed"
 }
 
+# Announce the state in LINE if it differs from the last one
 handle_track() {
-    local name art_url artist title track
-    IFS="$SEP" read -r _ name _ art_url artist _ title <<<"$LINE"
+    local status name trackid art_url artist album title
+    local app track previous_status="$last_status" summary
+
+    IFS="$SEP" read -r status name trackid art_url artist album title <<<"$LINE"
     [[ -n "$title" ]] || return 0
-
-    track="${artist:+$artist - }$title"
-    [[ "$track" == "$last_track" ]] && return 0
-    last_track="$track"
-
-    resolve_icon "$art_url" "${name:-spotify}"
-    escape_body "$track"
     name="${name:-spotify}"
-    send_notification "${name^}" "Now Playing" "$ESCAPED"
+    app="${name^}"
+    track="$name$SEP$artist$SEP$title"
+    last_status="$status"
+
+    if [[ "$track" != "$last_track" ]]; then
+        last_track="$track"
+        render "$SUMMARY"
+        summary="$RENDERED"
+    elif [[ "$NOTIFY_PLAYBACK" == yes && "$status" != "$previous_status" ]]; then
+        case "$status" in
+            Playing) summary="Resumed" ;;
+            Paused) summary="Paused" ;;
+            *) return 0 ;;
+        esac
+    else
+        return 0
+    fi
+
+    # Spotify marks ads in the track ID: spotify:ad:... or /com/spotify/ad/...
+    [[ "$SKIP_ADS" == yes && "$trackid" =~ [:/]ad[:/] ]] && return 0
+
+    resolve_icon "$art_url" "$name"
+    render "$BODY" escape
+    send_notification "$summary" "$RENDERED"
 }
 
+# The player is gone: exit, or forget the last track and keep waiting
 closed() {
-    log "Spotify closed. Cache preserved at $CACHE_DIR"
+    if [[ "$WAIT" == yes ]]; then
+        last_track=""
+        last_status=""
+        return 0
+    fi
+    if [[ "$PLAYER" == spotify ]]; then
+        log "Spotify closed. Cache preserved at $CACHE_DIR"
+    else
+        log "Player closed ($PLAYER). Cache preserved at $CACHE_DIR"
+    fi
     exit 0
 }
 
+notify_once() {
+    if ! LINE=$(playerctl --player="$PLAYER" metadata --format "$FORMAT" 2>/dev/null) ||
+        [[ -z "$LINE" ]]; then
+        warn "no track information from $PLAYER, is it running?"
+        exit 1
+    fi
+    handle_track
+}
+
 watch_player() {
-    local restarts=0 unsure rc
+    local restarts=0 recheck="$RECHECK_TIME" unsure rc
+    # When waiting for the player anyway, there is no need to check
+    [[ "$WAIT" == yes ]] && recheck=""
 
     while true; do
         start_follower
@@ -228,7 +413,7 @@ watch_player() {
         # usually means the player quit, but it can also have no metadata, and
         # playerctl does not repeat the line when it quits later. So while
         # there is no track, check now and then whether it is still open.
-        unsure="$RECHECK_TIME"
+        unsure="$recheck"
 
         while true; do
             read_line "$unsure"
@@ -244,7 +429,7 @@ watch_player() {
                 fi
             fi
             player_running || closed
-            unsure="$RECHECK_TIME"
+            unsure="$recheck"
         done
 
         # playerctl itself ended, which it should not do
@@ -257,17 +442,71 @@ watch_player() {
     done
 }
 
-trap cleanup EXIT
-trap 'on_signal HUP' HUP
-trap 'on_signal INT' INT
-trap 'on_signal TERM' TERM
+need_value() {
+    if (( $2 < 2 )); then
+        warn "$1 needs a value"
+        exit 2
+    fi
+}
 
-mkdir -p -- "$CACHE_DIR"
+main() {
+    local once="no" cli_wait="" cli_player="" cli_config=""
 
-if ! acquire_lock; then
-    log "spotify-notify is already running."
-    exit 0
-fi
+    while (( $# > 0 )); do
+        case "$1" in
+            -o | --once) once="yes" ;;
+            -w | --wait) cli_wait="yes" ;;
+            -p | --player) need_value "$1" $#; cli_player="$2"; shift ;;
+            -c | --config) need_value "$1" $#; cli_config="$2"; shift ;;
+            -h | --help) usage; exit 0 ;;
+            -V | --version) echo "spotify-notify $VERSION"; exit 0 ;;
+            *)
+                warn "unknown option: $1 (see --help)"
+                exit 2 ;;
+        esac
+        shift
+    done
 
-player_running || closed
-watch_player
+    if [[ -n "$cli_config" ]]; then
+        if [[ ! -r "$cli_config" ]]; then
+            warn "cannot read $cli_config"
+            exit 2
+        fi
+        CONFIG_FILE="$cli_config"
+    fi
+    [[ -r "$CONFIG_FILE" ]] && load_config "$CONFIG_FILE"
+
+    # Options given on the command line win over the config file
+    [[ -n "$cli_wait" ]] && WAIT="$cli_wait"
+    if [[ -n "$cli_player" ]] && ! set_option player "$cli_player"; then
+        warn "invalid player name: $cli_player"
+        exit 2
+    fi
+
+    if [[ "$REPLACE" == yes && "$(notify-send --help 2>/dev/null)" != *--replace-id* ]]; then
+        warn "this notify-send cannot replace notifications, ignoring replace=yes"
+        REPLACE="no"
+    fi
+
+    trap cleanup EXIT
+    trap 'on_signal HUP' HUP
+    trap 'on_signal INT' INT
+    trap 'on_signal TERM' TERM
+
+    mkdir -p -- "$CACHE_DIR"
+
+    if [[ "$once" == yes ]]; then
+        notify_once
+        exit 0
+    fi
+
+    if ! acquire_lock; then
+        log "spotify-notify is already running."
+        exit 0
+    fi
+
+    player_running || closed
+    watch_player
+}
+
+main "$@"
