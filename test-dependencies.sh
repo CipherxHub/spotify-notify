@@ -27,8 +27,13 @@ fi
 if command -v notify-send &>/dev/null; then
     echo "✅ notify-send: FOUND"
 else
-    echo "❌ notify-send: NOT FOUND (install libnotify-bin)"
-    missing_deps+=("libnotify-bin")
+    echo "❌ notify-send: NOT FOUND"
+    # Debian and Ubuntu ship notify-send in a package of its own
+    if command -v apt &>/dev/null; then
+        missing_deps+=("libnotify-bin")
+    else
+        missing_deps+=("libnotify")
+    fi
 fi
 
 # Check if Spotify is running
@@ -52,7 +57,15 @@ else
     echo "❌ Missing dependencies: ${missing_deps[*]}"
     echo ""
     echo "Install with:"
-    echo "  sudo apt install ${missing_deps[*]}"
+    if command -v apt &>/dev/null; then
+        echo "  sudo apt install ${missing_deps[*]}"
+    elif command -v dnf &>/dev/null; then
+        echo "  sudo dnf install ${missing_deps[*]}"
+    elif command -v pacman &>/dev/null; then
+        echo "  sudo pacman -S ${missing_deps[*]}"
+    else
+        echo "  Use your package manager to install: ${missing_deps[*]}"
+    fi
     echo ""
     echo "After installation, run this script again to verify."
     exit 1

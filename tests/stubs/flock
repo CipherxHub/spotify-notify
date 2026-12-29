@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stand-in for flock on systems without it. Reports a held lock on request.
+[[ ! -e "$STATE/locked" ]]

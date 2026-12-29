@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Stand-in for playerctl. Follow mode plays the test's scenario file.
+echo "$*" >>"$STATE/playerctl.log"
+
+event() { # status trackid art_url artist album title
+    local IFS=$'\x1f'
+    printf '%s\n' "$1"$'\x1f'"${PLAYER_NAME:-spotify}"$'\x1f'"${*:2}"
+}
+quit() { rm -f "$STATE/running"; echo; }
+
+case "$*" in
+    --version) echo "v2.4.1" ;;
+    *' status') [[ -e "$STATE/running" ]] ;;
+    *' --follow '*)
+        echo $$ >"$STATE/follower.pid"
+        # shellcheck source=/dev/null
+        source "$STATE/scenario"
+        exec sleep 30 ;;
+    *' metadata title') echo "Some title" ;;
+    *' metadata --format '*)
+        [[ -e "$STATE/running" ]] || exit 1
+        # shellcheck source=/dev/null
+        source "$STATE/scenario" ;;
+esac

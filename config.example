@@ -1,0 +1,33 @@
+# Settings for spotify-notify
+#
+# Copy this file to ~/.config/spotify-notify/config and uncomment what you
+# want to change. The values shown are the defaults. The file is read as plain
+# key=value lines; it is never executed.
+
+# Player to follow, as listed by "playerctl -l". A comma-separated list is
+# tried in order, and %any matches every player.
+#player=spotify
+
+# Notification title and text. Placeholders: {artist} {title} {album} {player}
+# \n starts a new line.
+#summary=Now Playing
+#format={artist} - {title}
+
+# How long a notification stays, in milliseconds
+#timeout=10000
+
+# Number of album covers to keep in the cache
+#max_cache_files=30
+
+# yes: replace the previous notification instead of adding another one
+# (needs a notify-send that has the --replace-id option)
+#replace=no
+
+# yes: also notify when playback is paused or resumed
+#notify_playback=no
+
+# yes: no notifications for Spotify ads
+#skip_ads=no
+
+# yes: keep running when the player is closed and wait for it to start
+#wait=no

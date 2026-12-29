@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stand-in for systemctl. Never touches the real one.
+echo "$*" >>"$STATE/systemctl.log"
+[[ ! -e "$STATE/no-systemd" ]]
